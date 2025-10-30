@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MMD 8‑bit DIP Switch Address Visualizer</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      padding: 20px;
+    }
+    .card {
+      background: #111827;
+      padding: 20px;
+      border-radius: 14px;
+      max-width: 800px;
+      width: 100%;
+      box-shadow: 0 8px 20px rgba(0,0,0,.4);
+    }
+    h1 { margin-top: 0; text-align: center; }
+    .input-row { display: flex; gap: 10px; margin-bottom: 20px; }
+    .input-row input { flex: 1; padding: 10px; border-radius: 8px; border: none; }
+    .input-row select, .input-row button { padding: 10px; border-radius: 8px; border: none; cursor: pointer; }
+    .dip {
+      display: flex;
+      justify-content: space-between;
+      background: #1e3a8a; /* Blue background for DIP */
+      padding: 20px;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+    .switch {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 50px;
+      background: #1e3a8a;
+      color: #fff;
+      font-size: 12px;
+    }
+    .toggle {
+      width: 30px;
+      height: 50px;
+      margin: 5px;
+      border-radius: 4px;
+      border: 2px solid #000;
+      position: relative;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 12px;
+    }
+    .toggle.on { background: #fff; color: #000; }
+    .toggle.off { background: #000; color: #fff; }
+    .labels { display: flex; justify-content: space-between; margin-top: 10px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>8‑bit DIP Switch Address Visualizer</h1>
+    <div class="input-row">
+      <input type="text" id="addressInput" placeholder="Enter address (e.g. 0xC0 or 192)" />
+      <select id="format">
+        <option value="dec">Decimal</option>
+        <option value="hex">Hexadecimal</option>
+        <option value="oct">Octal</option>
+      </select>
+      <button onclick="applyAddress()">Apply</button>
+    </div>
+
+    <div class="dip" id="dip"></div>
+    <div class="labels"><span>Switch 8 (MSB)</span><span>Switch 1 (LSB)</span></div>
+  </div>
+
+  <script>
+    const dipEl = document.getElementById('dip');
+    const switches = [];
+
+    for (let i = 7; i >= 0; i--) { // MSB on left, LSB on right
+      const sw = document.createElement('div');
+      sw.className = 'switch';
+      const toggle = document.createElement('div');
+      toggle.className = 'toggle off';
+      toggle.textContent = 'OFF';
+      sw.appendChild(toggle);
+      sw.appendChild(document.createTextNode((i+1).toString()));
+      dipEl.appendChild(sw);
+      switches.push(toggle);
+    }
+
+    function applyAddress() {
+      const input = document.getElementById('addressInput').value.trim();
+      const format = document.getElementById('format').value;
+      let value = 0;
+      try {
+        if (format === 'hex') {
+          value = parseInt(input, 16);
+        } else if (format === 'oct') {
+          value = parseInt(input, 8);
+        } else {
+          value = parseInt(input, 10);
+        }
+        if (isNaN(value) || value < 0 || value > 255) {
+          alert('Please enter a valid 8-bit address');
+          return;
+        }
+      } catch (e) {
+        alert('Invalid input');
+        return;
+      }
+
+      // Update switches: bit 0 = switch 1 (LSB, right-most), bit 7 = switch 8 (MSB, left-most)
+      for (let i = 0; i < 8; i++) {
+        const bit = (value >> i) & 1;
+        const toggle = switches[7 - i];
+        if (bit === 1) {
+          toggle.className = 'toggle on';
+          toggle.textContent = 'ON';
+        } else {
+          toggle.className = 'toggle off';
+          toggle.textContent = 'OFF';
+        }
+      }
+    }
+  </script>
+</body>
+</html>
+
