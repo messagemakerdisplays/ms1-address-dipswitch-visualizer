@@ -6,11 +6,11 @@
   <title>8-bit DIP Switch Address Visualizer</title>
   <style>
     body { margin:0; font-family: system-ui, sans-serif; background:#0f172a; color:#e5e7eb; display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; }
-    .card { background:#111827; padding:20px; border-radius:14px; max-width:920px; width:100%; box-shadow:0 8px 20px rgba(0,0,0,.4); }
+    .card { background:#111827; padding:20px; border-radius:14px; max-width:1000px; width:100%; box-shadow:0 8px 20px rgba(0,0,0,.4); }
     h1 { margin:0 0 12px; text-align:center; }
 
     .grid { display:grid; gap:14px; grid-template-columns: 1fr; }
-    @media(min-width:920px){ .grid{ grid-template-columns: 1.1fr .9fr; } }
+    @media(min-width:1000px){ .grid{ grid-template-columns: 1.1fr .9fr; } }
 
     .panel { background:#0b1220; border:1px solid #1f2937; border-radius:12px; padding:14px; }
     .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
@@ -20,12 +20,10 @@
     .btn:hover{ border-color:#334155; }
     .error { color:#fca5a5; font-size:13px; min-height:18px; margin-top:6px; }
 
-    /* Field layout: ensure label stays to the LEFT of input */
     .fields { display:grid; gap:10px; }
     .field { display:grid; grid-template-columns: 88px 1fr; align-items:center; column-gap:10px; }
     .field label { justify-self:end; }
 
-    /* DIP block */
     .dip { display:flex; justify-content:space-between; background:#1e3a8a; padding:20px; border-radius:10px; margin-top:12px; box-shadow: inset 0 4px 10px rgba(0,0,0,.35); }
     .switch { display:flex; flex-direction:column; align-items:center; width:54px; color:#fff; font-size:12px; }
     .toggle { width:34px; height:56px; margin:6px; border-radius:4px; border:2px solid #000; position:relative; cursor:pointer; display:flex; align-items:center; justify-content:center; font-weight:800; letter-spacing:.5px; font-size:12px; }
@@ -34,10 +32,14 @@
     .labels { display:flex; justify-content:space-between; margin-top:10px; font-size:14px; }
     .legend { text-align:center; color:#9ca3af; font-size:12px; margin-top:6px; }
 
-    .readouts { display:grid; gap:10px; grid-template-columns: repeat(3, 1fr); margin-top:12px; }
-    .metric{ background:#0b1220; border:1px solid #1f2937; border-radius:10px; padding:10px; }
-    .metric h3{ margin:0 0 6px; font-size:13px; color:#9ca3af; }
-    .value{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace; font-size:18px; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Courier New", monospace; }
+    th, td { border:1px solid #1f2937; padding:8px 10px; text-align:left; }
+    th { background:#0a0f1a; color:#93c5fd; font-weight:600; }
+    tbody tr:nth-child(even){ background:#0b1220; }
+    caption { text-align:left; color:#9ca3af; padding:4px 0 8px; }
+    small.hint { color:#9ca3af; display:block; margin-top:6px; }
+
+    .table-actions { margin-top:10px; display:flex; gap:10px; }
   </style>
 </head>
 <body>
@@ -45,12 +47,11 @@
     <h1>8-bit DIP Switch Address Visualizer</h1>
 
     <div class="grid">
-      <!-- Inputs / Readouts -->
       <div class="panel">
         <div class="fields">
           <div class="field">
             <label for="oct">Octal</label>
-            <input id="oct" type="text" placeholder="0o000–0o377 or 000–377" oninput="fromOct()" />
+            <input id="oct" type="text" placeholder="0o000 or 000–377" oninput="fromOct()" />
           </div>
           <div class="field">
             <label for="dec">Decimal</label>
@@ -58,109 +59,109 @@
           </div>
           <div class="field">
             <label for="hex">Hex</label>
-            <input id="hex" type="text" placeholder="0x00–0xFF or 00–FF" oninput="fromHex()" />
+            <input id="hex" type="text" placeholder="0x00 or 00–FF" oninput="fromHex()" />
           </div>
         </div>
         <div id="err" class="error"></div>
         <div class="readouts">
-          <div class="metric"><h3>Binary</h3><div id="bin" class="value">0000 0000</div></div>
-          <div class="metric"><h3>Decimal</h3><div id="decOut" class="value">0</div></div>
-          <div class="metric"><h3>Hex</h3><div id="hexOut" class="value">0x00</div></div>
+          <div><strong>Binary:</strong> <span id="bin">0000 0000</span></div>
+          <div><strong>Decimal:</strong> <span id="decOut">0</span></div>
+          <div><strong>Hex:</strong> <span id="hexOut">0x00</span></div>
         </div>
       </div>
 
-      <!-- DIP Visual -->
       <div class="panel">
         <div id="dip" class="dip"></div>
         <div class="labels"><span>Switch 8 (MSB)</span><span>Switch 1 (LSB)</span></div>
         <div class="legend">Blue body · White switches · Click to toggle. Use the button to read back the address.</div>
-        <div style="margin-top:10px" class="row">
+        <div class="row" style="margin-top:10px">
           <button id="readDip" class="btn">Read from DIP → Update fields</button>
           <button id="clear" class="btn">Clear (all OFF)</button>
           <button id="allOn" class="btn">All ON</button>
         </div>
       </div>
     </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h3 style="margin-top:0">Generate Address Table</h3>
+      <div class="row">
+        <label for="rangeStart">Start</label>
+        <input id="rangeStart" type="text" placeholder="e.g. 0, 0x10, 020 or 0o20 (octal)" />
+        <label for="rangeEnd">End</label>
+        <input id="rangeEnd" type="text" placeholder="e.g. 15, 0x1F, 037 or 0o37 (octal)" />
+        <button id="genBtn" class="btn">Generate</button>
+      </div>
+      <small class="hint">Octal: prefix with <code>0o</code> or just digits 0–7 (e.g., <code>037</code>), Hex: <code>0xAD</code> or <code>AD</code>, Decimal: <code>0–255</code>.</small>
+      <div id="rangeErr" class="error"></div>
+      <div class="table-actions">
+        <button id="clearTable" class="btn">Clear Table</button>
+        <button id="copyTable" class="btn">Copy Table</button>
+      </div>
+      <table id="addrTable" style="display:none">
+        <caption>Addresses from Start → End</caption>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Decimal</th>
+            <th>Hex</th>
+            <th>Octal</th>
+            <th>Binary</th>
+            <th>DIP bits (8→1)</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
   </div>
 
   <script>
-    const decIn  = document.getElementById('dec');
-    const hexIn  = document.getElementById('hex');
-    const octIn  = document.getElementById('oct');
-    const errEl  = document.getElementById('err');
-    const binOut = document.getElementById('bin');
-    const decOut = document.getElementById('decOut');
-    const hexOut = document.getElementById('hexOut');
+    const decIn=document.getElementById('dec'), hexIn=document.getElementById('hex'), octIn=document.getElementById('oct');
+    const errEl=document.getElementById('err');
+    const binOut=document.getElementById('bin'), decOut=document.getElementById('decOut'), hexOut=document.getElementById('hexOut');
+    const dipEl=document.getElementById('dip');
+    const readBtn=document.getElementById('readDip'), clearBtn=document.getElementById('clear'), allOnBtn=document.getElementById('allOn');
+    const genBtn=document.getElementById('genBtn'), clearTableBtn=document.getElementById('clearTable'), copyTableBtn=document.getElementById('copyTable');
+    const rangeStart=document.getElementById('rangeStart'), rangeEnd=document.getElementById('rangeEnd'), rangeErr=document.getElementById('rangeErr');
+    const addrTable=document.getElementById('addrTable'), addrBody=addrTable.querySelector('tbody');
 
-    const dipEl  = document.getElementById('dip');
-    const readBtn= document.getElementById('readDip');
-    const clearBtn= document.getElementById('clear');
-    const allOnBtn= document.getElementById('allOn');
-
-    const switches = [];
-    for (let bit = 7; bit >= 0; bit--) {
-      const sw = document.createElement('div');
-      sw.className = 'switch';
-      const t = document.createElement('div');
-      t.className = 'toggle off';
-      t.textContent = 'OFF';
-      t.addEventListener('click', () => {
-        t.classList.toggle('on');
-        t.classList.toggle('off');
-        t.textContent = t.classList.contains('on') ? 'ON' : 'OFF';
-      });
-      sw.appendChild(t);
-      sw.appendChild(document.createTextNode(String(bit+1)));
-      dipEl.appendChild(sw);
-      switches.push(t);
+    const switches=[];
+    for(let bit=7;bit>=0;bit--){
+      const sw=document.createElement('div');
+      sw.className='switch';
+      const t=document.createElement('div');
+      t.className='toggle off';
+      t.textContent='OFF';
+      t.addEventListener('click',()=>{t.classList.toggle('on');t.classList.toggle('off');t.textContent=t.classList.contains('on')?'ON':'OFF';});
+      sw.appendChild(t);sw.appendChild(document.createTextNode(String(bit+1)));dipEl.appendChild(sw);switches.push(t);
     }
 
-    function clampByte(n){ return Math.max(0, Math.min(255, n|0)); }
-    function fmtHex(n){ return '0x' + n.toString(16).toUpperCase().padStart(2,'0'); }
-    function fmtOct(n){ return '0o' + n.toString(8).padStart(3,'0'); }
+    function clampByte(n){return Math.max(0,Math.min(255,n|0));}
+    function fmtHex(n){return'0x'+n.toString(16).toUpperCase().padStart(2,'0');}
+    function fmtOct(n){return'0o'+n.toString(8).padStart(3,'0');}
+    function fmtBin(n){const b=n.toString(2).padStart(8,'0');return b.slice(0,4)+' '+b.slice(4);}
 
-    function updateReadouts(n){
-      const b = n.toString(2).padStart(8,'0');
-      binOut.textContent = b.slice(0,4)+' '+b.slice(4);
-      decOut.textContent = n;
-      hexOut.textContent = fmtHex(n);
-    }
+    function updateReadouts(n){binOut.textContent=fmtBin(n);decOut.textContent=n;hexOut.textContent=fmtHex(n);}
 
-    function valueToSwitches(n){
-      for (let i=0;i<8;i++){
-        const bit = (n >> i) & 1;
-        const t = switches[7 - i];
-        if(bit){ t.classList.add('on'); t.classList.remove('off'); t.textContent='ON'; }
-        else   { t.classList.add('off'); t.classList.remove('on'); t.textContent='OFF'; }
-      }
-    }
+    function valueToSwitches(n){for(let i=0;i<8;i++){const bit=(n>>i)&1;const t=switches[7-i];if(bit){t.classList.add('on');t.classList.remove('off');t.textContent='ON';}else{t.classList.add('off');t.classList.remove('on');t.textContent='OFF';}}}
+    function switchesToValue(){let n=0;for(let i=0;i<8;i++){const t=switches[7-i];const on=t.classList.contains('on');if(on)n|=(1<<i);}return n;}
 
-    function switchesToValue(){
-      let n=0;
-      for(let i=0;i<8;i++){
-        const t = switches[7 - i];
-        const on = t.classList.contains('on');
-        if(on) n|=(1<<i);
-      }
-      return n;
-    }
+    function updateAll(n){n=clampByte(n);decIn.value=n;hexIn.value=fmtHex(n);octIn.value=fmtOct(n);valueToSwitches(n);updateReadouts(n);}
 
-    function updateAll(n){
-      n = clampByte(n);
-      decIn.value = n;
-      hexIn.value = fmtHex(n);
-      octIn.value = fmtOct(n);
-      valueToSwitches(n);
-      updateReadouts(n);
-    }
+    function fromDec(){const n=parseInt(decIn.value)||0;updateAll(n);} 
+    function fromHex(){let v=hexIn.value.trim().toLowerCase();if(v.startsWith('0x'))v=v.slice(2);const n=parseInt(v,16)||0;updateAll(n);} 
+    function fromOct(){let v=octIn.value.trim().toLowerCase();if(v.startsWith('0o'))v=v.slice(2);const n=parseInt(v,8)||0;updateAll(n);} 
 
-    function fromDec(){ const n=parseInt(decIn.value)||0; updateAll(n); }
-    function fromHex(){ let v=hexIn.value.trim().toLowerCase(); if(v.startsWith('0x'))v=v.slice(2); const n=parseInt(v,16)||0; updateAll(n); }
-    function fromOct(){ let v=octIn.value.trim().toLowerCase(); if(v.startsWith('0o'))v=v.slice(2); const n=parseInt(v,8)||0; updateAll(n); }
+    readBtn.onclick=()=>{const n=switchesToValue();updateAll(n);};clearBtn.onclick=()=>updateAll(0);allOnBtn.onclick=()=>updateAll(255);
 
-    readBtn.onclick=()=>{const n=switchesToValue();updateAll(n);};
-    clearBtn.onclick=()=>updateAll(0);
-    allOnBtn.onclick=()=>updateAll(255);
+    function parseFlexible(raw){if(!raw)return NaN;const s=raw.trim();const low=s.toLowerCase();if(low.startsWith('0x'))return parseInt(low.slice(2),16);if(low.startsWith('0o'))return parseInt(low.slice(2),8);if(/^[0-7]+$/.test(s))return parseInt(s,8);if(/^[0-9a-f]{1,2}$/i.test(s)&&/[a-f]/i.test(s))return parseInt(s,16);if(/^\d+$/.test(s))return parseInt(s,10);return NaN;}
+
+    function dipBits(n){return n.toString(2).padStart(8,'0');}
+
+    genBtn.addEventListener('click',()=>{rangeErr.textContent='';const a=parseFlexible(rangeStart.value);const b=parseFlexible(rangeEnd.value);if(!Number.isFinite(a)||!Number.isFinite(b)){rangeErr.textContent='Enter valid 8-bit values (decimal, hex like 0xAD or AD, octal like 037 or 0o37).';addrTable.style.display='none';return;}if(a<0||a>255||b<0||b>255){rangeErr.textContent='Values must be 0–255.';addrTable.style.display='none';return;}const start=Math.min(a,b),end=Math.max(a,b);const count=end-start+1;if(count>512){rangeErr.textContent=`Range too large (${count} rows).`;addrTable.style.display='none';return;}addrBody.innerHTML='';for(let i=start,idx=1;i<=end;i++,idx++){const tr=document.createElement('tr');[idx,i,fmtHex(i),fmtOct(i),fmtBin(i),dipBits(i)].forEach(v=>{const td=document.createElement('td');td.textContent=String(v);tr.appendChild(td);});addrBody.appendChild(tr);}addrTable.style.display='table';});
+
+    clearTableBtn.addEventListener('click',()=>{addrBody.innerHTML='';addrTable.style.display='none';rangeErr.textContent='';});
+
+    copyTableBtn.addEventListener('click',async()=>{if(addrTable.style.display==='none'||!addrBody.children.length){rangeErr.textContent='Nothing to copy — generate a table first.';return;}const headers=['#','Decimal','Hex','Octal','Binary','DIP bits (8→1)'];const rows=[headers.join('\t')];for(const tr of addrBody.children){const cols=Array.from(tr.children).map(td=>td.textContent);rows.push(cols.join('\t'));}const text=rows.join('\n');try{await navigator.clipboard.writeText(text);copyTableBtn.textContent='Copied!';setTimeout(()=>copyTableBtn.textContent='Copy Table',1000);}catch(e){rangeErr.textContent='Copy failed: '+e;}});
 
     updateAll(0);
   </script>
